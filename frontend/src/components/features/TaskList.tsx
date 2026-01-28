@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { TaskItem } from './TaskItem';
 import { Card, CardContent } from '@/components/ui/Card';
 import {
@@ -35,64 +35,159 @@ export function TaskList({ tasks, onTasksUpdate }: TaskListProps) {
   const [editedTaskTitle, setEditedTaskTitle] = useState('');
   const { showToast } = useToast();
 
-  const handleToggleComplete = async (id: string) => {
-    const response = await todoApi.toggleTodo(id);
-    if (response.data) {
-      const updatedTask = tasks.find(task => task.id === id);
+  const handleToggleComplete = useCallback(async (id: string) => {
+    // Instead of searching in the local tasks array, fetch the task directly from the API
+    // This ensures we always work with the most current task data
+    try {
+      console.log('Toggling task with ID:', id);
+      const response = await todoApi.toggleTodo(id);
+      console.log('Toggle task response:', response);
 
-      // Show success notification
-      const action = response.data.completed ? 'marked as complete' : 'marked as incomplete';
-      showToast(`Task "${updatedTask?.title}" ${action}`, 'success');
-      onTasksUpdate(); // Notify parent to refetch tasks
-    } else {
-      console.error('Failed to toggle task:', response.error);
-      showToast('Failed to update task status', 'error');
+      if (response.error) {
+        console.error('Failed to toggle task:', response.error);
+        showToast(`Failed to update task status: ${response.error}`, 'error');
+        return;
+      }
+
+      if (response.data) {
+        // Show success notification
+        const taskTitle = tasks.find(t => t.id === id)?.title || 'Unknown Task';
+        const action = response.data.completed ? 'marked as complete' : 'marked as incomplete';
+        showToast(`Task "${taskTitle}" ${action}`, 'success');
+        onTasksUpdate(); // Notify parent to refetch tasks and force UI refresh
+      } else {
+        console.error('Failed to toggle task: No data returned');
+        showToast('Failed to update task status: Unexpected response', 'error');
+      }
+    } catch (error) {
+      console.error('Error toggling task:', error);
+      showToast('An unexpected error occurred while updating the task status', 'error');
     }
-  };
+  }, [tasks, showToast, onTasksUpdate]);
 
-  const handleEdit = (id: string) => {
+  const handleEdit = useCallback(async (id: string) => {
+    // Find the task in the current tasks array
     const taskToEdit = tasks.find(task => task.id === id);
+
     if (taskToEdit) {
       setEditingTask(taskToEdit);
       setEditedTaskTitle(taskToEdit.title);
-    }
-  };
+    } else {
+      // If not found in the current view (due to filters), fetch the task directly from the API
+      try {
+        console.log(`Task with ID ${id} not in current view, fetching directly from API`);
+        const response = await todoApi.getTodoById(id);
 
-  const handleDelete = async (id: string) => {
-    const taskToDelete = tasks.find(task => task.id === id);
-    if (window.confirm('Are you sure you want to delete this task?')) {
-      const response = await todoApi.deleteTodo(id);
-      if (response.data || response.error === undefined) {
-        // Show success notification
-        showToast(`Task "${taskToDelete?.title}" deleted successfully`, 'success');
-        onTasksUpdate(); // Notify parent to refetch tasks
-      } else {
-        console.error('Failed to delete task:', response.error);
-        showToast('Failed to delete task', 'error');
+        if (response.error) {
+          console.error(`Failed to fetch task with ID ${id}:`, response.error);
+          showToast(`Failed to fetch task: ${response.error}`, 'error');
+          return;
+        }
+
+        if (response.data) {
+          setEditingTask(response.data);
+          setEditedTaskTitle(response.data.title);
+        } else {
+          console.error(`Failed to fetch task with ID ${id}: No data returned`);
+          showToast(`Failed to fetch task with ID ${id}`, 'error');
+        }
+      } catch (error) {
+        console.error(`Error fetching task with ID ${id}:`, error);
+        showToast(`Failed to fetch task with ID ${id}`, 'error');
       }
     }
-  };
+  }, [tasks, showToast, onTasksUpdate]);
 
-  const handleSaveEdit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editedTaskTitle.trim() || !editingTask) return;
+  const handleDelete = useCallback(async (id: string) => {
+    // Try to get the title from the current tasks array, or fetch it separately if needed
+    let taskTitle = tasks.find(t => t.id === id)?.title;
 
-    const response = await todoApi.updateTodo(editingTask.id, {
-      title: editedTaskTitle
-    });
-
-    if (response.data) {
-      setEditingTask(null);
-      setEditedTaskTitle('');
-
-      // Show success notification
-      showToast('Task updated successfully', 'success');
-      onTasksUpdate(); // Notify parent to refetch tasks
-    } else {
-      console.error('Failed to update task:', response.error);
-      showToast('Failed to update task', 'error');
+    if (!taskTitle) {
+      // If the task is not in the current view, fetch it directly from the API to get its title
+      try {
+        const response = await todoApi.getTodoById(id);
+        if (response.data) {
+          taskTitle = response.data.title;
+        }
+      } catch (error) {
+        console.error(`Error fetching task title for deletion:`, error);
+        // Use a generic title if we can't fetch the actual title
+        taskTitle = 'Unknown Task';
+      }
     }
-  };
+
+    // Custom confirmation dialog with better UX
+    const confirmed = window.confirm(`Are you sure you want to delete the task "${taskTitle}"?\n\nThis action cannot be undone.`);
+    if (!confirmed) {
+      return; // User cancelled
+    }
+
+    try {
+      console.log('Deleting task with ID:', id);
+      const response = await todoApi.deleteTodo(id);
+      console.log('Delete task response:', response);
+
+      if (response.error) {
+        console.error('Failed to delete task:', response.error);
+        showToast(`Failed to delete task: ${response.error}`, 'error');
+        return;
+      }
+
+      if (response.data || response.error === undefined) {
+        // Show success notification with more details
+        showToast(`Task "${taskTitle}" has been deleted`, 'success');
+        onTasksUpdate(); // Notify parent to refetch tasks and force UI refresh
+      } else {
+        console.error('Failed to delete task: Unexpected response');
+        showToast('Failed to delete task: Unexpected response', 'error');
+      }
+    } catch (error) {
+      console.error('Error deleting task:', error);
+      showToast('An unexpected error occurred while deleting the task', 'error');
+    }
+  }, [tasks, showToast, onTasksUpdate]);
+
+  const handleSaveEdit = useCallback(async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editedTaskTitle.trim()) {
+      showToast('Task title is required', 'error');
+      return;
+    }
+
+    if (!editingTask) {
+      showToast('No task selected for editing', 'error');
+      return;
+    }
+
+    try {
+      console.log('Updating task with ID:', editingTask.id, 'and data:', { title: editedTaskTitle });
+      const response = await todoApi.updateTodo(editingTask.id, {
+        title: editedTaskTitle
+      });
+      console.log('Update task response:', response);
+
+      if (response.error) {
+        console.error('Failed to update task:', response.error);
+        showToast(`Failed to update task: ${response.error}`, 'error');
+        return;
+      }
+
+      if (response.data) {
+        setEditingTask(null);
+        setEditedTaskTitle('');
+
+        // Show success notification
+        showToast('Task updated successfully', 'success');
+        onTasksUpdate(); // Notify parent to refetch tasks and force UI refresh
+      } else {
+        console.error('Failed to update task: No data returned');
+        showToast('Failed to update task: Unexpected response', 'error');
+      }
+    } catch (error) {
+      console.error('Error updating task:', error);
+      showToast('An unexpected error occurred while updating the task', 'error');
+    }
+  }, [editedTaskTitle, editingTask, showToast, onTasksUpdate]);
 
   if (tasks.length === 0) {
     return (
@@ -107,29 +202,17 @@ export function TaskList({ tasks, onTasksUpdate }: TaskListProps) {
 
   return (
     <div className="space-y-4">
-      {tasks.length === 0 ? (
-        <div className="text-center py-12">
-          <div className="mx-auto w-24 h-24 rounded-full bg-indigo-50 flex items-center justify-center mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-          </div>
-          <h3 className="text-lg font-medium text-gray-900 mb-1">No tasks found</h3>
-          <p className="text-gray-500">Get started by creating a new task.</p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {tasks.map((task) => (
-            <TaskItem
-              key={task.id}
-              task={task}
-              onToggleComplete={handleToggleComplete}
-              onEdit={handleEdit}
-              onDelete={handleDelete}
-            />
-          ))}
-        </div>
-      )}
+      <div className="space-y-4">
+        {tasks.map((task) => (
+          <TaskItem
+            key={task.id}
+            task={task}
+            onToggleComplete={handleToggleComplete}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+          />
+        ))}
+      </div>
 
       {editingTask && (
         <Dialog open={!!editingTask} onOpenChange={() => setEditingTask(null)}>
@@ -145,6 +228,7 @@ export function TaskList({ tasks, onTasksUpdate }: TaskListProps) {
                 onChange={(e) => setEditedTaskTitle(e.target.value)}
                 required
                 className="py-3"
+                autoFocus
               />
               <DialogFooter>
                 <Button type="submit" className="w-full bg-gradient-to-r from-rose-600 to-sky-500 hover:from-rose-700 hover:to-sky-600 text-white">

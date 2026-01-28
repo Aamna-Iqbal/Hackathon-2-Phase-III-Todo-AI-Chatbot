@@ -91,49 +91,116 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // Login function
-  const handleSignIn = async (email: string, password: string): Promise<boolean> => {
-    setLoading(true);
+  const handleSignIn = async (email: string, password: string, skipLoadingReset: boolean = false): Promise<boolean> => {
+    // Only set loading to true if not called from registration flow
+    if (!skipLoadingReset) {
+      setLoading(true);
+    }
+    console.log("Starting sign-in process for email:", email);
 
-    const response = await authApi.login(email, password);
+    try {
+      const response = await authApi.login(email, password);
+      console.log("Login API response:", response);
 
-    if (response.data?.access_token) {
-      setToken(response.data.access_token);
-
-      // Get user info after login
-      const userInfoResponse = await authApi.getMe();
-      if (userInfoResponse.data) {
-        setUser({
-          id: userInfoResponse.data.id,
-          email: userInfoResponse.data.email,
-          token: response.data.access_token,
-          createdAt: userInfoResponse.data.created_at,
-        });
-        setIsAuthenticated(true);
-        router.push("/dashboard"); // redirect after login
-        setLoading(false);
-        return true;
+      if (response.error) {
+        console.error("Login failed:", response.error);
+        // Only reset loading if not called from registration flow
+        if (!skipLoadingReset) {
+          setLoading(false);
+        }
+        // Return false to indicate login failure
+        return false;
       }
-    } else {
-      console.error("Login failed:", response.error);
-      setLoading(false);
+
+      if (response.data?.access_token) {
+        console.log("Login successful, received access token");
+        setToken(response.data.access_token);
+
+        // Get user info after login
+        const userInfoResponse = await authApi.getMe();
+        console.log("Get user info response:", userInfoResponse);
+
+        if (userInfoResponse.data) {
+          console.log("User info retrieved successfully:", userInfoResponse.data);
+          setUser({
+            id: userInfoResponse.data.id,
+            email: userInfoResponse.data.email,
+            token: response.data.access_token,
+            createdAt: userInfoResponse.data.created_at,
+          });
+          setIsAuthenticated(true);
+          // Only reset loading if not called from registration flow
+          if (!skipLoadingReset) {
+            setLoading(false);
+          }
+          router.push("/dashboard"); // redirect after login
+          return true;
+        } else {
+          console.error("Failed to get user info after login:", userInfoResponse.error);
+          // Only reset loading if not called from registration flow
+          if (!skipLoadingReset) {
+            setLoading(false);
+          }
+          return false;
+        }
+      } else {
+        console.error("Login failed: No access token received");
+        console.log("Response object:", response);
+        // Only reset loading if not called from registration flow
+        if (!skipLoadingReset) {
+          setLoading(false);
+        }
+        return false;
+      }
+    } catch (error) {
+      console.error("Unexpected error during login:", error);
+      // Only reset loading if not called from registration flow
+      if (!skipLoadingReset) {
+        setLoading(false);
+      }
       return false;
     }
-
-    setLoading(false);
-    return false;
   };
 
   // Register function
   const handleRegister = async (email: string, password: string): Promise<boolean> => {
     setLoading(true);
+    console.log("Starting registration process for email:", email);
 
-    const response = await authApi.register(email, password);
+    try {
+      const response = await authApi.register(email, password);
+      console.log("Registration API response:", response);
 
-    if (response.data) {
-      // Auto-login after successful registration
-      return await handleSignIn(email, password);
-    } else {
-      console.error("Registration failed:", response.error);
+      if (response.error) {
+        console.error("Registration failed:", response.error);
+        // Show the specific error from the backend
+        if (typeof response.error === 'string') {
+          console.error("Registration error message:", response.error);
+        }
+        setLoading(false);
+        return false;
+      }
+
+      if (response.data) {
+        console.log("Registration successful, received user data:", response.data);
+
+        // Small delay to ensure state is properly updated before attempting login
+        await new Promise(resolve => setTimeout(resolve, 300));
+
+        // Auto-login after successful registration
+        // Pass true to skip loading reset since registration will handle it
+        const loginResult = await handleSignIn(email, password, true);
+        console.log("Login after registration result:", loginResult);
+        // handleSignIn will handle the redirect to dashboard
+        return loginResult;
+      } else {
+        console.error("Registration failed: No user data returned");
+        console.log("Response object:", response);
+        setLoading(false);
+        return false;
+      }
+    } catch (error) {
+      console.error("Unexpected error during registration:", error);
       setLoading(false);
       return false;
     }

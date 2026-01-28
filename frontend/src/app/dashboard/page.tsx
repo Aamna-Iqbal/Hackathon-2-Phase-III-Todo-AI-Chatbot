@@ -98,25 +98,58 @@ function DashboardPage() {
 
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTaskTitle.trim()) return;
+
+    // Client-side validation
+    if (!newTaskTitle.trim()) {
+      showToast('Task title is required', 'error');
+      return;
+    }
+
+    if (newTaskTitle.trim().length > 100) {
+      showToast('Task title is too long (maximum 100 characters)', 'error');
+      return;
+    }
+
+    if (newTaskDescription && newTaskDescription.length > 500) {
+      showToast('Task description is too long (maximum 500 characters)', 'error');
+      return;
+    }
 
     try {
+      console.log('Creating task with data:', {
+        title: newTaskTitle,
+        description: newTaskDescription,
+        priority: newTaskPriority
+      });
+
       const response = await todoApi.createTodo(newTaskTitle, newTaskDescription, newTaskPriority);
+      console.log('Create task response:', response);
+
+      if (response.error) {
+        console.error('Failed to create task:', response.error);
+        showToast(`Failed to create task: ${response.error}`, 'error');
+        return;
+      }
+
       if (response.data) {
+        // Reset form
         setNewTaskTitle('');
         setNewTaskDescription('');
         setNewTaskPriority('medium');
         setIsCreateTaskDialogOpen(false);
+
         // Show success notification
-        showToast('Task created successfully!', 'success');
-        refreshTasks(); // Refresh tasks after creation
+        showToast(`Task "${response.data.title}" created successfully!`, 'success');
+
+        // Force a complete refresh of tasks to ensure UI updates
+        await refreshTasks(); // Refresh tasks after creation
       } else {
-        console.error('Failed to create task:', response.error);
-        showToast('Failed to create task', 'error');
+        console.error('Failed to create task: No data returned');
+        showToast('Failed to create task: Unexpected response', 'error');
       }
     } catch (error) {
       console.error('Error creating task:', error);
-      showToast('An error occurred while creating the task', 'error');
+      showToast('An unexpected error occurred while creating the task', 'error');
     }
   };
 
@@ -124,7 +157,17 @@ function DashboardPage() {
     try {
       const response = await todoApi.getAllTodos();
       if (response.data) {
+        // Update tasks state
         setTasks(response.data);
+
+        // Recalculate stats
+        const total = response.data.length;
+        const completed = response.data.filter((task: any) => task.completed).length;
+        const active = total - completed;
+        setStats({ total, completed, active });
+
+        // Note: We're not resetting filters here anymore to preserve user's filtering preferences
+        // The filteredTasks effect will automatically update based on the new tasks data
       } else {
         console.error('Failed to refresh tasks:', response.error);
         showToast('Failed to refresh tasks', 'error');
@@ -303,7 +346,7 @@ function DashboardPage() {
             <h2 className="text-2xl font-bold text-gray-800 tracking-tight">Task List</h2>
             <span className="text-base text-gray-500 font-medium">{filteredTasks.length} {filteredTasks.length === 1 ? 'task' : 'tasks'}</span>
           </div>
-          <TaskList tasks={filteredTasks} onTasksUpdate={refreshTasks} />
+          <TaskList key={`task-list-${tasks.length}`} tasks={filteredTasks} onTasksUpdate={refreshTasks} />
         </div>
       </div>
     </div>

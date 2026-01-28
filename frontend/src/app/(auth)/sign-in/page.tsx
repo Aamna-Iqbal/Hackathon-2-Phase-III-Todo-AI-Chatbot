@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Spinner } from '@/components/ui/Spinner';
 import { useAuth } from '@/lib/authProvider';
 import { useToast } from '@/hooks/useToast';
+import { API_BASE_URL } from '@/lib/api';
 
 export default function SignInPage() {
   const [email, setEmail] = useState('');
@@ -24,17 +25,51 @@ export default function SignInPage() {
     setError('');
     setIsLoading(true);
 
+    // Client-side validation
+    if (!email) {
+      setError('Email is required.');
+      setIsLoading(false);
+      return;
+    }
+
+    // Email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      setError('Please enter a valid email address.');
+      setIsLoading(false);
+      return;
+    }
+
+    if (!password) {
+      setError('Password is required.');
+      setIsLoading(false);
+      return;
+    }
+
     try {
       const success = await signIn(email, password);
       if (!success) {
-        setError('Invalid email or password.');
-        showToast('Invalid email or password.', 'error');
+        setError('Invalid email or password. Please check your credentials and try again.');
+        showToast('Invalid email or password. Please check your credentials and try again.', 'error');
       } else {
-        showToast('Successfully signed in!', 'success');
+        showToast('Successfully signed in! Redirecting to dashboard...', 'success');
+        // The signIn function in authProvider already handles the redirect to dashboard
       }
     } catch (err: any) {
-      setError(err.message || 'An unexpected error occurred.');
-      showToast(err.message || 'An unexpected error occurred.', 'error');
+      console.error('Sign-in error:', err);
+
+      // Check if the error is related to backend connectivity
+      if (err.message && err.message.includes('Unable to connect to the server')) {
+        setError(`Cannot connect to the backend server. Please ensure the backend is running at ${API_BASE_URL} and refresh the page.`);
+        showToast(`Cannot connect to the backend server. Please ensure the backend is running at ${API_BASE_URL}.`, 'error');
+      } else if (err.message && err.message.includes('Incorrect email or password')) {
+        setError('Invalid email or password. Please check your credentials and try again.');
+        showToast('Invalid email or password. Please check your credentials and try again.', 'error');
+      } else {
+        const errorMessage = err.message || 'An unexpected error occurred during sign-in. Please try again.';
+        setError(errorMessage);
+        showToast(errorMessage, 'error');
+      }
     }
 
     setIsLoading(false);

@@ -3,8 +3,7 @@ from typing import Optional
 
 
 class Settings(BaseSettings):
-    DATABASE_URL: str
-    BETTER_AUTH_SECRET: str
+    DATABASE_URL: str = "sqlite:///./todo_app.db"
     SECRET_KEY: str = "0000000000000000000000000000000000000000000000000000000000000000"  # Default fallback
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
