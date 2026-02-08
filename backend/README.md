@@ -1,81 +1,38 @@
-# Todo Application Backend - Phase II
+# AI-Powered Todo Chatbot Backend
 
-This is the backend for the Phase II Todo Application, built with FastAPI and SQLModel.
+This is the backend service for an AI-powered todo chatbot that allows users to manage tasks using natural language.
 
 ## Features
 
-- User authentication and authorization with JWT
-- Multi-user support with isolated data
-- Full CRUD operations for todos
-- Priority levels and due dates for todos
-- Secure API endpoints
+- Natural language task management using AI
+- Secure authentication with JWT
+- Conversation history tracking
+- Personalized user experience
+- MCP tools for task operations
 
 ## Tech Stack
 
-- Python 3.11+
-- FastAPI
-- SQLModel
-- Neon Serverless PostgreSQL
-- JWT-based authentication
+- FastAPI: Web framework
+- SQLModel: Database ORM
+- Neon PostgreSQL: Database
+- Cohere API: AI inference
+- Better Auth: Authentication
 
 ## Setup
 
 1. Clone the repository
-2. Navigate to the backend directory
-3. Create a virtual environment:
-   ```bash
-   python -m venv venv
-   ```
-4. Activate the virtual environment:
-   ```bash
-   # On Windows
-   venv\Scripts\activate
-   
-   # On macOS/Linux
-   source venv/bin/activate
-   ```
-5. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-6. Create a `.env` file with the following variables:
-   ```env
-   DATABASE_URL=postgresql://neondb_owner:npg_UM2ZJiFHY9sR@ep-rough-cake-a7k45siu-pooler.ap-southeast-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
-   BETTER_AUTH_SECRET=4JzLRCWZHTHZ6gnmxl9zP4UOipGmGudV
-   SECRET_KEY=your-secret-key-here
-   ```
-7. Run the application:
-   ```bash
-   uvicorn app.main:app --reload
-   ```
+2. Install dependencies: `pip install -r requirements.txt`
+3. Set up environment variables:
+   - `DATABASE_URL`: PostgreSQL connection string
+   - `COHERE_API_KEY`: Cohere API key
+   - `BETTER_AUTH_SECRET`: JWT secret
+   - `BETTER_AUTH_URL`: Better Auth service URL
+4. Run the application: `uvicorn src.main:app --reload`
 
 ## API Endpoints
 
-### Authentication
-- `POST /api/auth/register` - Register a new user
-- `POST /api/auth/login` - Login a user
-- `POST /api/auth/logout` - Logout a user
-- `GET /api/auth/me` - Get current user info
+- `POST /api/{user_id}/chat`: Main chat endpoint for interacting with the AI assistant
 
-### Todos
-- `GET /api/todos` - Get all todos for the authenticated user
-- `POST /api/todos` - Create a new todo
-- `GET /api/todos/{id}` - Get a specific todo
-- `PUT /api/todos/{id}` - Update a specific todo
-- `DELETE /api/todos/{id}` - Delete a specific todo
-- `PATCH /api/todos/{id}/toggle` - Toggle completion status of a todo
+## Architecture
 
-## Running Tests
-
-```bash
-pytest
-```
-
-## Docker
-
-Build and run with Docker:
-
-```bash
-docker build -t todo-backend .
-docker run -p 8000:8000 todo-backend
-```
+The system follows a stateless architecture with all data stored in the PostgreSQL database. The AI agent processes natural language input and translates it into appropriate task management operations through MCP tools.

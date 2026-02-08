@@ -23,6 +23,7 @@ import {
 import { todoApi } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { Spinner } from '@/components/ui/Spinner';
+import { ChatSidebar } from '@/components/features/ChatSidebar';
 
 interface Task {
   id: string;
@@ -187,8 +188,8 @@ function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-rose-50 via-white to-sky-50 p-4 md:p-8 font-sans">
-      <div className="max-w-7xl mx-auto">
+    <div className="flex min-h-screen bg-gradient-to-br from-rose-50 via-white to-sky-50 p-4 md:p-8 font-sans">
+      <div className="flex-grow max-w-7xl mx-auto">
         <div className="mb-10">
           <h1 className="text-4xl md:text-5xl font-extrabold bg-gradient-to-r from-rose-600 to-sky-500 bg-clip-text text-transparent tracking-tight">Your Tasks</h1>
           <p className="text-gray-600 mt-3 text-lg">Manage your tasks efficiently and stay organized</p>
@@ -349,6 +350,7 @@ function DashboardPage() {
           <TaskList key={`task-list-${tasks.length}`} tasks={filteredTasks} onTasksUpdate={refreshTasks} />
         </div>
       </div>
+      <ChatSidebar tasks={tasks} onTasksUpdate={refreshTasks} />
     </div>
   );
 }

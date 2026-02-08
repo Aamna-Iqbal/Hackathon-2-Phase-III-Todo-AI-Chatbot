@@ -24,7 +24,7 @@ export const mockAuthService = {
     }
     
     // Validate password strength to match frontend validation
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[A-Za-z\d@$!%*?&]{8,}$/;
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
     if (!passwordRegex.test(password)) {
       return {
         error: 'Password must contain at least 8 characters with uppercase, lowercase, and number. Special characters are optional.'

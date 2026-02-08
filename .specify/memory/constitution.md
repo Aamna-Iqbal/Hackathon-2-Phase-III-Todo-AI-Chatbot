@@ -1,55 +1,41 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report:
+Version change: N/A -> 1.0.0
+Modified principles: None (new constitution)
+Added sections: All sections (new constitution)
+Removed sections: None
+Templates requiring updates: N/A (first version)
+Follow-up TODOs: RATIFICATION_DATE needs to be set to actual ratification date
+-->
+# Full-Stack Todo AI Chatbot (Phase III) Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### Purpose
+Stateless FastAPI backend + AI chatbot for natural-language task management & user profile info.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### AI & Model
+Reasoning: OpenAI Agents SDK style (Router Agent → Task Agent / User Agent); Inference: Cohere API only; Key: COHERE_API_KEY from env (dev paste option allowed); Model-agnostic at tool/API layer
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### Stateless Rule
+No in-memory state; All state (tasks, messages, conversations, profile) in Neon PostgreSQL; Restart-safe
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### Authentication
+Better Auth → JWT required; user_id from verified token (never trust client); Profile: email, name, description, profile_json
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### Agent Rules
+Router Agent delegates to Task Agent or User Agent; Agents reason only — no direct DB access; All actions via MCP tools; Chain tools when needed; Return friendly, confirmatory text
 
-### [PRINCIPLE_6_NAME]
+### MCP Tools
+Task: add_task(user_id, title, description?), list_tasks(user_id, status? "all"|"pending"|"completed"), complete_task(user_id, task_id), delete_task(user_id, task_id), update_task(user_id, task_id, title?, description?); User: get_user_info(user_id, fields? ["email","name","description","profile"])
 
+## Chat Endpoint
+POST /api/{user_id}/chat; Body: { conversation_id?, message }; → load history → run Router Agent → invoke tools → save messages → return {conversation_id, response, tool_calls?}
 
-[PRINCIPLE__DESCRIPTION]
-
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
-
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
-
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
-
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+## Database Models
+Task: user_id, id, title, description, completed, created_at, updated_at; Conversation: user_id, id, created_at, updated_at; Message: user_id, id, conversation_id, role, content, created_at; User: id, email, name, description, profile_json
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+Security & Errors: Validate user_id ownership in every tool; Polite error messages only; No cross-user leakage; Input validation everywhere; Spec Discipline: This constitution overrides all else; Update specs before changing behavior
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
-
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: TODO(RATIFICATION_DATE): Original adoption date unknown | **Last Amended**: 2026-02-05

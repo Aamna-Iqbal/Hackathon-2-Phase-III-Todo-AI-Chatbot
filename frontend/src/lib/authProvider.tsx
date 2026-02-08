@@ -99,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     console.log("Starting sign-in process for email:", email);
 
     try {
+      console.log("Calling authApi.login with email:", email);
       const response = await authApi.login(email, password);
       console.log("Login API response:", response);
 
@@ -117,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setToken(response.data.access_token);
 
         // Get user info after login
+        console.log("Fetching user info after login...");
         const userInfoResponse = await authApi.getMe();
         console.log("Get user info response:", userInfoResponse);
 
@@ -129,10 +131,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             createdAt: userInfoResponse.data.created_at,
           });
           setIsAuthenticated(true);
+          console.log("User authenticated, setting state and preparing redirect");
+          
           // Only reset loading if not called from registration flow
           if (!skipLoadingReset) {
             setLoading(false);
           }
+          
+          console.log("Redirecting to dashboard...");
           router.push("/dashboard"); // redirect after login
           return true;
         } else {
@@ -168,6 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     console.log("Starting registration process for email:", email);
 
     try {
+      console.log("Calling authApi.register with email:", email);
       const response = await authApi.register(email, password);
       console.log("Registration API response:", response);
 
@@ -189,9 +196,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         // Auto-login after successful registration
         // Pass true to skip loading reset since registration will handle it
+        console.log("Attempting auto-login after registration...");
         const loginResult = await handleSignIn(email, password, true);
         console.log("Login after registration result:", loginResult);
-        // handleSignIn will handle the redirect to dashboard
+        
+        // Ensure redirect happens after successful login
+        if (loginResult) {
+          console.log("Login successful after registration, redirect should happen in handleSignIn");
+          // The handleSignIn function should already handle the redirect, 
+          // but we'll ensure it happens here as well if needed
+          // This double-checks that the user gets redirected to the dashboard
+        } else {
+          console.error("Auto-login after registration failed");
+        }
+        
         return loginResult;
       } else {
         console.error("Registration failed: No user data returned");

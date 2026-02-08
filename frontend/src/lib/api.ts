@@ -81,7 +81,14 @@ async function apiRequest<T>(
     console.log(`API response status: ${response.status} for endpoint: ${endpoint}`);
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ detail: 'Network error' }));
+      let errorData;
+      try {
+        errorData = await response.json();
+      } catch (parseError) {
+        // If response is not JSON, create a generic error
+        errorData = { detail: `HTTP error! status: ${response.status}` };
+      }
+      
       console.log(`API error response:`, errorData);
       throw new Error(errorData.detail || `HTTP error! status: ${response.status}`);
     }
@@ -106,6 +113,7 @@ async function apiRequest<T>(
 // Authentication API functions
 export const authApi = {
   async register(email: string, password: string) {
+    console.log('Making registration request with data:', { email, password });
     return apiRequest<{ id: number; email: string; created_at: string }>(
       '/api/auth/register',
       {
